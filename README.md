@@ -15,10 +15,12 @@ Create a custom widget and paste in `widget/stub.html`, `widget/stub.css`, `widg
 |------|------|------|-------|
 | Prop | `Data` | Text | Raw JSON from Query Database (Snowflake SQL API body) or an array of objects |
 | Prop | `Config` | Text | JSON, see below |
-| Event | `Refresh` | none | Bind to a trigger that re-runs the connector function and sets `Data` |
+| Event | `Refresh` | none (no payload) | Bind to a trigger that re-runs the connector function and sets `Data` |
 | Event | `Item Selected` | Text | Row clicked; payload is the typed row as a JSON string (parse it in the trigger) |
 | Event | `Error` | Text | Bad Data/Config, renderer failure, refresh timeout |
 | Event | `Library failed` | Text | Core could not be loaded from GitHub |
+
+All event payloads are sent as strings (objects as JSON text), so declare every event payload as Text.
 
 Prefer the **new custom widget runtime**. Allow `cdn.jsdelivr.net` on customer networks.
 
