@@ -227,6 +227,8 @@
     var state = { data: undefined, config: undefined, refreshing: false, timer: null };
 
     function emit(name, payload) {
+      // Tulip event payloads are typed (we declare them as Text), so objects go out as JSON strings.
+      if (payload !== null && typeof payload === 'object') payload = JSON.stringify(payload);
       try { api.fireEvent(name, payload); } catch (e) { /* never let event errors break rendering */ }
     }
 

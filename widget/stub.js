@@ -3,7 +3,7 @@
  * Keep this tiny and stable. All real logic lives in src/core.js on GitHub.
  *
  * Props   : Data (text), Config (text)
- * Events  : Refresh, Item Selected, Error, Library failed
+ * Events  : Refresh (no payload), Item Selected (Text, JSON string), Error (Text), Library failed (Text)
  *
  * To release a new version: push to GitHub, then either bump VERSION to a tag
  * (e.g. 'v0.1.1') or purge jsDelivr (npm run purge) if VERSION is 'main'.
