@@ -17,8 +17,9 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '0.2.0';
+  var VERSION = '0.2.1';
   var REFRESH_TIMEOUT_MS = 30000;
+  var DEFAULT_BASE = 'https://cdn.jsdelivr.net/gh/eddya101/snowflake-viz-tulip@main';
 
   // ---------- Snowflake SQL API normaliser ----------
 
@@ -342,7 +343,7 @@
   function mount(root, api) {
     var doc = root.ownerDocument;
     injectCss(doc);
-    var base = api.base || '';
+    var base = api.base || DEFAULT_BASE;   // old stubs do not pass base
 
     root.innerHTML =
       '<div class="svz">' +
@@ -358,7 +359,7 @@
     var warnEl = root.querySelector('.svz-warnings');
     var body = root.querySelector('.svz-body');
 
-    var state = { data: undefined, config: undefined, refreshing: false, timer: null, token: 0, cleanups: [] };
+    var state = { loadError: '', data: undefined, config: undefined, refreshing: false, timer: null, token: 0, cleanups: [] };
 
     function emit(name, payload) {
       // Tulip event payloads are typed (we declare them as Text), so everything goes out as a string.
@@ -407,10 +408,11 @@
     /** Resolve the renderer: built in, already registered, or fetched from src/renderers/<viz>.js */
     function getRenderer(viz) {
       if (renderers[viz]) return Promise.resolve(renderers[viz]);
-      if (!/^[a-z0-9_-]+$/i.test(viz) || !base) return Promise.resolve(null);
-      return loadScript(base + '/src/renderers/' + viz + '.js', doc)
+      if (!/^[a-z0-9_-]+$/i.test(viz)) return Promise.resolve(null);
+      var url = base + '/src/renderers/' + viz + '.js';
+      return loadScript(url, doc)
         .then(function () { return renderers[viz] || null; })
-        .catch(function () { return null; });
+        .catch(function (e) { state.loadError = url + ' (' + e.message + ')'; return null; });
     }
 
     function render() {
@@ -443,8 +445,9 @@
       getRenderer(cfg.viz).then(function (fn) {
         if (token !== state.token) return; // a newer render superseded this one
         if (!fn) {
-          message('Unknown viz "' + cfg.viz + '". Built in: table, json. Others load from src/renderers/.', true);
-          emit('Error', 'Unknown viz ' + cfg.viz);
+          var why = state.loadError ? ' Could not load ' + state.loadError : ' Built in: table, json.';
+          message('Unknown viz "' + cfg.viz + '".' + why, true);
+          emit('Error', 'Unknown viz ' + cfg.viz + (state.loadError ? ' - ' + state.loadError : ''));
           return;
         }
         body.className = 'svz-body' + (cfg.viz === 'table' || cfg.viz === 'json' ? '' : '');
