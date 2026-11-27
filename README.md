@@ -26,11 +26,36 @@ Prefer the **new custom widget runtime**. Allow `cdn.jsdelivr.net` on customer n
 
 ## Config
 
+`Config` is JSON text. Common keys: `viz`, `title`, `refresh` (show the button), `timezone` (IANA, e.g. `Asia/Tokyo`), `theme` (override colours/fonts), `select` (fields sent in `Item Selected`).
+
+Renderers live in `src/renderers/<viz>.js` and load on demand. Built in: `table`, `json` (debug).
+
+**timeline** (plain SVG; scroll to zoom, drag to pan, double-click to reset)
 ```json
-{ "viz": "table", "title": "Orders", "refresh": true, "theme": {} }
+{"viz":"timeline","title":"Tasks on T1",
+ "mapping":{"start":"START_TS","end":"END_TS","label":"PROCESS","group":"PROCESS","color":"NOT_OK"},
+ "colorRule":{"field":"NOT_OK","gt":0,"color":"#b8403a","else":"#2f8a4f"},
+ "timezone":"Asia/Tokyo","select":["TASK_ID","PROCESS","START_TS","END_TS","NOT_OK"]}
 ```
 
-Renderers today: `table`, `json` (debug). Charts, map and timeline are next. Add one with `SnowflakeViz.register(name, fn)` in `src/`.
+**chart** (Chart.js, bar or line; optional `y2` line on a right-hand axis)
+```json
+{"viz":"chart","title":"Checks per day","type":"bar","stacked":false,
+ "mapping":{"x":"DAY","y":"CHECKS","series":"MACHINE_NO","y2":"NOT_OK"},"y2Label":"Not OK",
+ "format":{"x":"MM-DD","y":"#,##0"},"select":["DAY","MACHINE_NO","CHECKS","NOT_OK"]}
+```
+
+**map** (Leaflet circle markers; OpenStreetMap tiles, `"tiles":false` for a plain background)
+```json
+{"viz":"map","title":"Machines",
+ "mapping":{"lat":"LAT","lng":"LNG","label":"LABEL","color":"STATUS","size":"CHECKS",
+            "popup":["MACHINE_NO","CHECKS","NOT_OK","LAST_RECORD"]},
+ "colors":{"OK":"#2f8a4f","ALERT":"#b8403a"},"select":["MACHINE_NO","LABEL","STATUS"]}
+```
+
+Network: chart loads Chart.js and map loads Leaflet from `cdn.jsdelivr.net`; map tiles come from `tile.openstreetmap.org`. If the map cannot reach tiles it shows markers on a plain background with a note.
+
+Theme: every colour comes from one object (`ink`, `accent`, `ok`, `ng`, `bg`, `panel`, `line`, `muted`, `font`, `palette`). Override via `Config.theme` to apply a customer palette.
 
 ## Data handling
 
@@ -39,11 +64,12 @@ Renderers today: `table`, `json` (debug). Charts, map and timeline are next. Add
 ## Develop
 
 ```bash
-npm run dev          # then open http://localhost:8000/dev/harness.html
+npm run dev          # then open http://localhost:8000/dev/harness.html?fx=demo-timeline
 npm test
+node scripts/make-demo-fixtures.js   # regenerate synthetic fixtures
 ```
 
-The harness fakes `getValue`/`setValue`/`fireEvent` and loads core from localhost.
+The harness fakes `getValue`/`setValue`/`fireEvent` and loads core from localhost. `fixtures/demo-*.json` are synthetic and committed. Real customer captures go in `fixtures/local/` (gitignored, never commit them to this public repo).
 
 ## Release
 

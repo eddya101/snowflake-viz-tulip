@@ -2,24 +2,36 @@
 <meta charset="utf-8">
 <title>snowflake-viz-tulip dev harness</title>
 <style>
-  body{font-family:system-ui,sans-serif;margin:0;display:grid;grid-template-columns:360px 1fr;height:100vh}
+  body{font-family:system-ui,sans-serif;margin:0;display:grid;grid-template-columns:340px 1fr;height:100vh}
   aside{padding:12px;border-right:1px solid #ddd;overflow:auto;font-size:13px}
   textarea{width:100%;height:150px;font-family:monospace;font-size:12px}
-  main{padding:12px}
-  #stage{border:1px dashed #aaa;height:420px;width:760px;resize:both;overflow:hidden}
-  #log{font-family:monospace;font-size:12px;white-space:pre-wrap;background:#f6f6f6;padding:8px;height:140px;overflow:auto}
-  button{margin:2px 4px 2px 0}
+  main{padding:12px;overflow:auto}
+  #stage{border:1px dashed #aaa;height:520px;width:100%;max-width:1200px;resize:both;overflow:hidden;background:#f3f5f8}
+  #log{font-family:monospace;font-size:12px;white-space:pre-wrap;background:#f6f6f6;padding:8px;height:110px;overflow:auto}
+  button,select{margin:2px 4px 2px 0}
 </style>
 <aside>
+  <h3>Fixture</h3>
+  <select id="fx">
+    <optgroup label="Synthetic (committed)">
+      <option value="demo-timeline">demo-timeline</option>
+      <option value="demo-chart">demo-chart</option>
+      <option value="demo-map">demo-map</option>
+      <option value="mock-snowflake">mock-snowflake (table)</option>
+    </optgroup>
+    <optgroup label="Real (local, gitignored)">
+      <option value="local/timeline">local/timeline</option>
+      <option value="local/chart">local/chart</option>
+      <option value="local/map">local/map</option>
+    </optgroup>
+  </select>
+  <button id="go">Load</button>
   <h3>Config prop</h3>
-  <textarea id="cfg">{"viz":"table","title":"Mock Snowflake data"}</textarea>
+  <textarea id="cfg"></textarea>
   <h3>Data prop</h3>
-  <button id="loadMock">Load mock</button>
-  <button id="loadObj">Load array-of-objects</button>
-  <button id="clr">Clear</button>
   <textarea id="data"></textarea>
-  <p><button id="apply">Apply props</button></p>
-  <p>Refresh event auto-replies with the mock data after 1.2s.<br>Serve with <code>python3 -m http.server 8000</code> from the repo root and open <code>/dev/harness.html</code>.</p>
+  <p><button id="apply">Apply props</button><button id="clr">Clear data</button></p>
+  <p>Refresh event re-sends the loaded fixture after 1.2s.<br>Serve with <code>npm run dev</code> and open <code>/dev/harness.html</code>. Drag the stage's bottom-right corner to resize.</p>
 </aside>
 <main>
   <div id="stage"><div id="root" style="height:100%"></div></div>
@@ -27,8 +39,16 @@
   <div id="log"></div>
 </main>
 <script>
+  // Config presets per fixture (same shapes as the agreed Config drafts)
+  var CONFIGS = {
+    timeline: {viz:'timeline',title:'Tasks on M1',mapping:{start:'START_TS',end:'END_TS',label:'PROCESS',group:'PROCESS',color:'NOT_OK'},colorRule:{field:'NOT_OK',gt:0,color:'#b8403a','else':'#2f8a4f'},timezone:'Asia/Tokyo',select:['TASK_ID','MACHINE_NO','PROCESS','START_TS','END_TS','CHECKS','NOT_OK']},
+    chart:    {viz:'chart',title:'Checks per day',type:'bar',stacked:false,mapping:{x:'DAY',y:'CHECKS',series:'MACHINE_NO',y2:'NOT_OK'},y2Label:'Not OK',format:{x:'MM-DD',y:'#,##0'},timezone:'Asia/Tokyo',select:['DAY','MACHINE_NO','CHECKS','NOT_OK']},
+    map:      {viz:'map',title:'Machines',mapping:{lat:'LAT',lng:'LNG',label:'LABEL',color:'STATUS',size:'CHECKS',popup:['MACHINE_NO','CHECKS','NOT_OK','LAST_RECORD']},colors:{OK:'#2f8a4f',ALERT:'#b8403a'},timezone:'Asia/Tokyo',select:['MACHINE_NO','LABEL','STATUS','CHECKS','NOT_OK']},
+    table:    {viz:'table',title:'Mock Snowflake data'}
+  };
+
   // Fake of the Tulip widget API
-  var props = {}, listeners = {};
+  var props = {}, listeners = {}, current = null;
   var logEl = document.getElementById('log');
   function log(s){ logEl.textContent += s + '\n'; logEl.scrollTop = logEl.scrollHeight; }
   window.getValue = function(name, cb){
@@ -36,30 +56,36 @@
     return props[name];
   };
   window.setValue = function(name, v){ props[name] = v; (listeners[name]||[]).forEach(function(cb){ cb(v); }); };
-  var mock;
   window.fireEvent = function(name, payload){
-    log('EVENT ' + name + (payload !== undefined ? ' ' + JSON.stringify(payload) : ''));
-    if (name === 'Refresh') setTimeout(function(){ setValue('Data', JSON.stringify(mock)); }, 1200);
+    log('EVENT ' + name + (payload !== undefined ? ' (' + typeof payload + ') ' + payload : ''));
+    if (name === 'Refresh' && current) setTimeout(function(){ setValue('Data', JSON.stringify(current)); }, 1200);
   };
-  window.SVIZ_BASE = location.origin;   // load core from the local server, not GitHub
+  window.SVIZ_BASE = location.origin;   // load core + renderers from the local server
 
-  fetch('/fixtures/mock-snowflake.json').then(r=>r.json()).then(function(j){
-    mock = j;
-    document.getElementById('data').value = JSON.stringify(j, null, 2);
-    setValue('Config', document.getElementById('cfg').value);
-    setValue('Data', JSON.stringify(j));
-    var s = document.createElement('script');
-    s.src = '/widget/stub.js';
-    // stub is written as top-level code for Tulip; run it the same way Tulip does
-    fetch('/widget/stub.js').then(r=>r.text()).then(function(code){
-      var el = document.createElement('script'); el.text = code; document.body.appendChild(el);
-    });
-  });
+  function kindOf(name){ return /timeline/.test(name) ? 'timeline' : /chart/.test(name) ? 'chart' : /map/.test(name) ? 'map' : 'table'; }
+  function load(name){
+    return fetch('/fixtures/' + name + '.json').then(function(r){
+      if (!r.ok) throw new Error(name + ' not found'); return r.json();
+    }).then(function(j){
+      current = j;
+      document.getElementById('data').value = JSON.stringify(j);
+      document.getElementById('cfg').value = JSON.stringify(CONFIGS[kindOf(name)], null, 1);
+      setValue('Config', document.getElementById('cfg').value);
+      setValue('Data', JSON.stringify(j));
+    }).catch(function(e){ log('LOAD ERROR ' + e.message); });
+  }
+  document.getElementById('go').onclick = function(){ load(document.getElementById('fx').value); };
   document.getElementById('apply').onclick = function(){
     setValue('Config', document.getElementById('cfg').value);
     setValue('Data', document.getElementById('data').value);
   };
-  document.getElementById('loadMock').onclick = function(){ document.getElementById('data').value = JSON.stringify(mock,null,2); };
-  document.getElementById('loadObj').onclick = function(){ document.getElementById('data').value = JSON.stringify([{SITE:'London',OUTPUT:120},{SITE:'Detroit',OUTPUT:98}],null,2); };
   document.getElementById('clr').onclick = function(){ document.getElementById('data').value = ''; };
+
+  var q = new URLSearchParams(location.search).get('fx') || 'demo-timeline';
+  document.getElementById('fx').value = q;
+  load(q).then(function(){
+    fetch('/widget/stub.js').then(r=>r.text()).then(function(code){
+      var el = document.createElement('script'); el.text = code; document.body.appendChild(el);   // same as Tulip: inline script
+    });
+  });
 </script>

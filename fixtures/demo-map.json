@@ -1,0 +1,164 @@
+{
+ "resultSetMetaData": {
+  "numRows": 4,
+  "format": "jsonv2",
+  "partitionInfo": [
+   {
+    "rowCount": 4,
+    "uncompressedSize": 1000
+   }
+  ],
+  "rowType": [
+   {
+    "name": "MACHINE_NO",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": null,
+    "length": null,
+    "type": "text"
+   },
+   {
+    "name": "LAT",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": 4,
+    "length": null,
+    "type": "fixed"
+   },
+   {
+    "name": "LNG",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": 4,
+    "length": null,
+    "type": "fixed"
+   },
+   {
+    "name": "LABEL",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": null,
+    "length": null,
+    "type": "text"
+   },
+   {
+    "name": "CHECKS",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": 0,
+    "length": null,
+    "type": "fixed"
+   },
+   {
+    "name": "NOT_OK",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": 0,
+    "length": null,
+    "type": "fixed"
+   },
+   {
+    "name": "LAST_RECORD",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": 9,
+    "length": null,
+    "type": "timestamp_tz"
+   },
+   {
+    "name": "STATUS",
+    "database": "",
+    "schema": "",
+    "table": "",
+    "byteLength": null,
+    "nullable": true,
+    "precision": null,
+    "collation": null,
+    "scale": null,
+    "length": null,
+    "type": "text"
+   }
+  ]
+ },
+ "data": [
+  [
+   "M1",
+   "52.4081",
+   "-1.5106",
+   "Line A / M1",
+   "5783088",
+   "0",
+   "1795766400.000000000 1440",
+   "OK"
+  ],
+  [
+   "M2",
+   "52.4095",
+   "-1.5069",
+   "Line A / M2",
+   "4120311",
+   "0",
+   "1795766396.000000000 1440",
+   "OK"
+  ],
+  [
+   "M3",
+   "52.4062",
+   "-1.5052",
+   "Line B / M3",
+   "2890455",
+   "17",
+   "1795766339.000000000 1440",
+   "ALERT"
+  ],
+  [
+   "M4",
+   "52.4049",
+   "-1.5121",
+   "Line B / M4",
+   "5011920",
+   "0",
+   "1795766398.000000000 1440",
+   "OK"
+  ]
+ ],
+ "code": "090001",
+ "sqlState": "00000",
+ "statementHandle": "demo",
+ "message": "Statement executed successfully."
+}

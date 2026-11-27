@@ -27,7 +27,7 @@ async function loadScript(url) {
   try {
     await loadScript(BASE + '/src/core.js');
     if (typeof SnowflakeViz === 'undefined') throw new Error('core.js loaded but SnowflakeViz is undefined');
-    SnowflakeViz.mount(root, { getValue: getValue, setValue: setValue, fireEvent: fireEvent });
+    SnowflakeViz.mount(root, { getValue: getValue, setValue: setValue, fireEvent: fireEvent, base: BASE });
   } catch (e) {
     root.textContent = 'Could not load the visualization library: ' + e.message;
     try { fireEvent('Library failed', String(e.message)); } catch (_) {}
