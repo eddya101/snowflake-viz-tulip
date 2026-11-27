@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>snowflake-viz-tulip dev harness</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;display:grid;grid-template-columns:360px 1fr;height:100vh}
+  aside{padding:12px;border-right:1px solid #ddd;overflow:auto;font-size:13px}
+  textarea{width:100%;height:150px;font-family:monospace;font-size:12px}
+  main{padding:12px}
+  #stage{border:1px dashed #aaa;height:420px;width:760px;resize:both;overflow:hidden}
+  #log{font-family:monospace;font-size:12px;white-space:pre-wrap;background:#f6f6f6;padding:8px;height:140px;overflow:auto}
+  button{margin:2px 4px 2px 0}
+</style>
+<aside>
+  <h3>Config prop</h3>
+  <textarea id="cfg">{"viz":"table","title":"Mock Snowflake data"}</textarea>
+  <h3>Data prop</h3>
+  <button id="loadMock">Load mock</button>
+  <button id="loadObj">Load array-of-objects</button>
+  <button id="clr">Clear</button>
+  <textarea id="data"></textarea>
+  <p><button id="apply">Apply props</button></p>
+  <p>Refresh event auto-replies with the mock data after 1.2s.<br>Serve with <code>python3 -m http.server 8000</code> from the repo root and open <code>/dev/harness.html</code>.</p>
+</aside>
+<main>
+  <div id="stage"><div id="root" style="height:100%"></div></div>
+  <h4>Events fired</h4>
+  <div id="log"></div>
+</main>
+<script>
+  // Fake of the Tulip widget API
+  var props = {}, listeners = {};
+  var logEl = document.getElementById('log');
+  function log(s){ logEl.textContent += s + '\n'; logEl.scrollTop = logEl.scrollHeight; }
+  window.getValue = function(name, cb){
+    if (cb) { (listeners[name] = listeners[name] || []).push(cb); setTimeout(function(){ cb(props[name]); }, 0); return; }
+    return props[name];
+  };
+  window.setValue = function(name, v){ props[name] = v; (listeners[name]||[]).forEach(function(cb){ cb(v); }); };
+  var mock;
+  window.fireEvent = function(name, payload){
+    log('EVENT ' + name + (payload !== undefined ? ' ' + JSON.stringify(payload) : ''));
+    if (name === 'Refresh') setTimeout(function(){ setValue('Data', JSON.stringify(mock)); }, 1200);
+  };
+  window.SVIZ_BASE = location.origin;   // load core from the local server, not GitHub
+
+  fetch('/fixtures/mock-snowflake.json').then(r=>r.json()).then(function(j){
+    mock = j;
+    document.getElementById('data').value = JSON.stringify(j, null, 2);
+    setValue('Config', document.getElementById('cfg').value);
+    setValue('Data', JSON.stringify(j));
+    var s = document.createElement('script');
+    s.src = '/widget/stub.js';
+    // stub is written as top-level code for Tulip; run it the same way Tulip does
+    fetch('/widget/stub.js').then(r=>r.text()).then(function(code){
+      var el = document.createElement('script'); el.text = code; document.body.appendChild(el);
+    });
+  });
+  document.getElementById('apply').onclick = function(){
+    setValue('Config', document.getElementById('cfg').value);
+    setValue('Data', document.getElementById('data').value);
+  };
+  document.getElementById('loadMock').onclick = function(){ document.getElementById('data').value = JSON.stringify(mock,null,2); };
+  document.getElementById('loadObj').onclick = function(){ document.getElementById('data').value = JSON.stringify([{SITE:'London',OUTPUT:120},{SITE:'Detroit',OUTPUT:98}],null,2); };
+  document.getElementById('clr').onclick = function(){ document.getElementById('data').value = ''; };
+</script>

@@ -1,0 +1,25 @@
+{
+  "resultSetMetaData": {
+    "numRows": 4,
+    "format": "jsonv2",
+    "partitionInfo": [{ "rowCount": 4, "uncompressedSize": 400 }],
+    "rowType": [
+      { "name": "ID", "type": "fixed", "scale": 0, "nullable": false },
+      { "name": "SITE", "type": "text", "nullable": true },
+      { "name": "OUTPUT", "type": "fixed", "scale": 2, "nullable": true },
+      { "name": "IS_ALERT", "type": "boolean", "nullable": true },
+      { "name": "EVENT_DATE", "type": "date", "nullable": true },
+      { "name": "STARTED_AT", "type": "timestamp_ntz", "scale": 9, "nullable": true },
+      { "name": "DETAILS", "type": "variant", "nullable": true }
+    ]
+  },
+  "data": [
+    ["1", "London", "120.50", "false", "19700", "1700000000.000000000", "{\"line\":\"A\"}"],
+    ["2", "Detroit", "98.25", "true", "19701", "1700003600.500000000", "{\"line\":\"B\"}"],
+    ["3", "Berlin", null, null, null, null, null],
+    ["4", "Osaka", "143.00", "false", "19703", "1700090000.000000000", "[1,2,3]"]
+  ],
+  "code": "090001",
+  "statementHandle": "mock-handle",
+  "message": "Statement executed successfully."
+}

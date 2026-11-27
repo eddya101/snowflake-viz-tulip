@@ -1,0 +1,11 @@
+{
+  "name": "snowflake-viz-tulip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Config-driven Snowflake data visualization framework for Tulip custom widgets",
+  "scripts": {
+    "test": "node test/normalise.test.js",
+    "dev": "python3 -m http.server 8000",
+    "purge": "curl -s https://purge.jsdelivr.net/gh/eddya101/snowflake-viz-tulip@main/src/core.js"
+  }
+}
